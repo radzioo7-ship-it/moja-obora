@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Moja Obora</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --primary: #2563eb;
+      --table-bg: #fef3c7;
+      --table-border: #d97706;
+      --st-empty: #f8fafc;
+      --st-dojna: #dcfce7;
+      --st-dojna-b: #16a34a;
+      --st-zasuszona: #e0f2fe;
+      --st-zasuszona-b: #0284c7;
+      --st-wycielenie: #fef9c3;
+      --st-wycielenie-b: #ca8a04;
+      --st-leczenie: #fee2e2;
+      --st-leczenie-b: #dc2626;
+      --st-byk: #ffedd5;
+      --st-byk-b: #ea580c;
+      --st-jalowka: #f3e8ff;
+      --st-jalowka-b: #9333ea;
+      --st-jalowka-zacielona: #fce7f3;
+      --st-jalowka-zacielona-b: #db2777;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: #0f172a; color: #fff; padding: 12px 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 1.15rem; }
+    .stats { font-size: 0.85rem; color: #cbd5e1; display: flex; gap: 12px; flex-wrap: wrap; }
+
+    .toolbar { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .toolbar input[type="search"] {
+      flex: 1; min-width: 180px; padding: 8px 12px; border-radius: 8px; border: none; font-size: 0.95rem;
+    }
+    .btn {
+      padding: 8px 12px; border-radius: 8px; border: none; cursor: pointer;
+      font-weight: 600; font-size: 0.85rem; background: var(--primary); color: #fff;
+    }
+    .btn.secondary { background: #334155; }
+    .btn.danger { background: #dc2626; }
+    .btn.success { background: #16a34a; }
+
+    .legend {
+      max-width: 760px; margin: 12px auto 0; padding: 0 12px;
+      display: flex; gap: 8px; flex-wrap: wrap; font-size: 0.78rem;
+    }
+    .legend span {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: #fff; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--border);
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    main { max-width: 760px; margin: 14px auto; padding: 0 10px; }
+
+    .alerts-box {
+      background: #fff; border: 1.5px solid #f59e0b; border-radius: 12px;
+      padding: 12px; margin-bottom: 14px; display: none;
+    }
+    .alerts-box.has-alerts { display: block; }
+    .alerts-title {
+      font-weight: 800; font-size: 0.95rem; color: #92400e; margin: 0 0 8px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .alert-list { display: flex; flex-direction: column; gap: 6px; }
+    .alert-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px;
+      padding: 7px 10px; font-size: 0.85rem; cursor: pointer;
+    }
+    .alert-item.urgent { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .alert-badge {
+      font-weight: 700; font-size: 0.78rem; padding: 2px 7px; border-radius: 999px;
+      background: #fde68a; color: #78350f; white-space: nowrap;
+    }
+    .alert-item.urgent .alert-badge { background: #fecaca; color: #991b1b; }
+
+    .calves-section {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; margin-bottom: 16px;
+    }
+    .calves-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; gap: 8px; flex-wrap: wrap;
+    }
+    .calves-header h2 { margin: 0; font-size: 0.95rem; color: #334155; }
+    .calves-grid { display: grid; grid-template-columns: 1fr 48px 1fr; gap: 8px; align-items: start; }
+    .pen-col { display: flex; flex-direction: column; gap: 8px; }
+    .pen-tile {
+      background: #fffbeb; border: 2px dashed #f59e0b; border-radius: 10px;
+      padding: 10px; cursor: pointer;
+    }
+    .pen-title { font-weight: 700; font-size: 0.9rem; display: flex; justify-content: space-between; }
+    .pen-tags { font-size: 0.8rem; color: #78350f; margin-top: 4px; }
+
+    .barn-wrapper { display: grid; grid-template-columns: 1fr 56px 1fr; gap: 8px; align-items: stretch; }
+    .stall-col { display: flex; flex-direction: column; gap: 6px; }
+    .feed-table {
+      background: var(--table-bg); border: 2px solid var(--table-border); border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      writing-mode: vertical-rl; font-weight: 800; letter-spacing: 3px; color: #92400e; font-size: 0.95rem;
+    }
+
+    .stall {
+      background: var(--st-empty); border: 1.5px solid var(--border); border-left-width: 6px;
+      border-radius: 10px; padding: 8px 10px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 62px; position: relative;
+    }
+    .stall.highlight { outline: 3px solid var(--primary); }
+    .stall.dim { opacity: 0.3; }
+    .stall-num { font-size: 0.75rem; font-weight: 700; color: var(--muted); }
+    .stall-tag { font-size: 1.15rem; font-weight: 800; letter-spacing: 1px; margin-top: 2px; }
+    .stall-empty-txt { font-size: 0.85rem; color: #94a3b8; }
+    .stall-icons { position: absolute; top: 5px; right: 7px; font-size: 0.8rem; display: flex; gap: 3px; }
+
+    .st-dojna { background: var(--st-dojna); border-left-color: var(--st-dojna-b); }
+    .st-zasuszona { background: var(--st-zasuszona); border-left-color: var(--st-zasuszona-b); }
+    .st-wycielenie { background: var(--st-wycielenie); border-left-color: var(--st-wycielenie-b); }
+    .st-leczenie { background: var(--st-leczenie); border-left-color: var(--st-leczenie-b); }
+    .st-byk { background: var(--st-byk); border-left-color: var(--st-byk-b); }
+    .st-jalowka { background: var(--st-jalowka); border-left-color: var(--st-jalowka-b); }
+    .st-jalowka_zacielona { background: var(--st-jalowka-zacielona); border-left-color: var(--st-jalowka-zacielona-b); }
+
+    .entrance-bar {
+      text-align: center; margin-top: 10px; padding: 8px;
+      background: #e2e8f0; border-radius: 8px; font-size: 0.82rem; font-weight: 700; color: #475569;
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.6);
+      display: none; align-items: center; justify-content: center; z-index: 50; padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; width: 100%; max-width: 500px; max-height: 92vh;
+      overflow-y: auto; border-radius: 14px; padding: 18px;
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 12px;
+    }
+    .modal-header h3 { margin: 0; font-size: 1.1rem; }
+    .close-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--muted); }
+
+    .form-group { margin-bottom: 11px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    input, select, textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.92rem;
+    }
+    textarea { min-height: 70px; resize: vertical; }
+
+    .repro-box {
+      background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 12px; display: none;
+    }
+    .repro-box.show { display: block; }
+    .repro-box h4 { margin: 0 0 8px; font-size: 0.88rem; color: #0369a1; }
+    .repro-row {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.83rem; padding: 4px 0; border-bottom: 1px dashed #bae6fd;
+    }
+    .repro-row:last-child { border-bottom: none; }
+    .repro-date { font-weight: 700; color: #0f172a; }
+    .repro-diff { font-size: 0.76rem; color: #475569; margin-left: 6px; }
+    .repro-diff.soon { color: #b45309; font-weight: 700; }
+    .repro-diff.past { color: #94a3b8; }
+
+    .photo-preview {
+      width: 100%; max-height: 220px; object-fit: cover;
+      border-radius: 10px; margin-top: 8px; display: none; border: 1px solid var(--border);
+    }
+    .modal-actions {
+      display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap;
+      margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);
+    }
+
+    .calf-card {
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; background: #f8fafc;
+    }
+    .calf-card-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+    .calf-photo { width: 80px; height: 80px; object-fit: cover; border-radius: 8px; margin-top: 6px; display: block; }
+
+    #loader {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.55); color: #fff;
+      display: none; align-items: center; justify-content: center; z-index: 100;
+      font-weight: 700; font-size: 1.05rem;
+    }
+    #loader.show { display: flex; }
+  </style>
+</head>
+<body>
+
+<div id="loader">☁️ Synchronizacja z Dyskiem Google...</div>
+
+<header>
+  <div class="header-top">
+    <h1>🐄 Moja Obora</h1>
+    <div class="stats" id="stats"></div>
+  </div>
+  <div class="toolbar">
+    <input type="search" id="searchInput" placeholder="Szukaj po 4 cyfrach kolczyka lub imieniu..." />
+    <button class="btn secondary" onclick="refreshFromCloud()">🔄 Odśwież</button>
+  </div>
+</header>
+
+<div class="legend">
+  <span><i class="dot" style="background:#16a34a"></i> Dojna</span>
+  <span><i class="dot" style="background:#0284c7"></i> Zasuszona</span>
+  <span><i class="dot" style="background:#ca8a04"></i> Przed wycieleniem</span>
+  <span><i class="dot" style="background:#dc2626"></i> Leczenie / Karencja</span>
+  <span><i class="dot" style="background:#ea580c"></i> Byk</span>
+  <span><i class="dot" style="background:#9333ea"></i> Jałówka</span>
+  <span><i class="dot" style="background:#db2777"></i> Jałówka zacielona</span>
+  <span><i class="dot" style="background:#cbd5e1"></i> Puste</span>
+</div>
+
+<main>
+  <section class="alerts-box" id="alertsBox">
+    <div class="alerts-title">
+      <span>🔔 Nadchodzące terminy (najbliższe 14 dni)</span>
+      <span id="alertsCount" style="font-size:0.8rem;"></span>
+    </div>
+    <div class="alert-list" id="alertsList"></div>
+  </section>
+
+  <section class="calves-section">
+    <div class="calves-header">
+      <h2>🐮 Kojce dla cieląt (za rzędami)</h2>
+      <div style="display:flex; gap:6px;">
+        <button class="btn secondary" onclick="addPen('left')">+ Kojec Lewa</button>
+        <button class="btn secondary" onclick="addPen('right')">+ Kojec Prawa</button>
+      </div>
+    </div>
+    <div class="calves-grid">
+      <div class="pen-col" id="pensLeft"></div>
+      <div style="text-align:center; font-size:0.7rem; color:#94a3b8; align-self:center;">KONIEC<br>STOŁU</div>
+      <div class="pen-col" id="pensRight"></div>
+    </div>
+  </section>
+
+  <div class="barn-wrapper">
+    <div class="stall-col" id="leftRow"></div>
+    <div class="feed-table">STÓŁ PASZOWY</div>
+    <div class="stall-col" id="rightRow"></div>
+  </div>
+  <div class="entrance-bar">⬆️ WEJŚCIE / DÓŁ OBORY (Lewa: 1 → 25 w górę | Prawa: 26 → 50 w dół) ⬆️</div>
+</main>
+
+<!-- MODAL ZWIERZĘCIA -->
+<div class="modal-backdrop" id="cowModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="cowModalTitle">Stanowisko #1</h3>
+      <button class="close-btn" onclick="closeModal('cowModal')">&times;</button>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Numer kolczyka</label>
+        <input type="text" id="cowTag" placeholder="np. PL005123454821" />
+      </div>
+      <div class="form-group">
+        <label>Imię / nazwa</label>
+        <input type="text" id="cowName" placeholder="np. Mućka" />
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Rodzaj / Status</label>
+        <select id="cowStatus" onchange="updateReproPreview()">
+          <option value="dojna">Dojna</option>
+          <option value="zasuszona">Zasuszona</option>
+          <option value="wycielenie">Przed wycieleniem</option>
+          <option value="leczenie">Leczenie / Karencja</option>
+          <option value="byk">Byk</option>
+          <option value="jalowka">Jałówka</option>
+          <option value="jalowka_zacielona">Jałówka zacielona</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Data urodzenia</label>
+        <input type="date" id="cowBirth" />
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Ostatnie wycielenie</label>
+        <input type="date" id="cowCalving" />
+      </div>
+      <div class="form-group">
+        <label>Data inseminacji</label>
+        <input type="date" id="cowInsem" oninput="updateReproPreview()" onchange="updateReproPreview()" />
+      </div>
+    </div>
+
+    <div class="repro-box" id="reproBox">
+      <h4>📅 Kalendarz rozrodu (wyliczony z daty inseminacji)</h4>
+      <div id="reproContent"></div>
+    </div>
+
+    <div class="form-group">
+      <label>Notatki (leczenie, wydajność, uwagi)</label>
+      <textarea id="cowNotes" placeholder="Np. karencja do piątku, wydajność 28 l/dzień..."></textarea>
+    </div>
+
+    <div class="form-group">
+      <label>Zdjęcie (zapisze się na Dysku Google)</label>
+      <input type="file" id="cowPhotoInput" accept="image/*" capture="environment" onchange="handlePhotoUpload(event, 'cow')" />
+      <div id="photoStatus" style="font-size:0.8rem; color:#64748b; margin-top:4px;"></div>
+      <img id="cowPhotoPreview" class="photo-preview" alt="Podgląd zdjęcia" />
+      <button id="removePhotoBtn" class="btn secondary" style="margin-top:6px; display:none;" onclick="markRemoveCowPhoto()">Usuń zdjęcie</button>
+    </div>
+
+    <div class="form-group" id="moveBox" style="background:#f8fafc; padding:8px; border-radius:8px;">
+      <label>Przenieś na inne stanowisko (1–50)</label>
+      <div style="display:flex; gap:8px;">
+        <input type="number" id="moveTarget" min="1" max="50" placeholder="Nr stanowiska" />
+        <button class="btn secondary" onclick="moveCow()">Przenieś</button>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn danger" onclick="clearStall()">Zwolnij stanowisko</button>
+      <button class="btn success" onclick="saveCow()">💾 Zapisz w chmurze</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL KOJCA -->
+<div class="modal-backdrop" id="penModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="penModalTitle">Kojec</h3>
+      <button class="close-btn" onclick="closeModal('penModal')">&times;</button>
+    </div>
+
+    <div id="calvesList"></div>
+
+    <div style="border-top:1px solid var(--border); padding-top:12px; margin-top:10px;">
+      <h4 style="margin:0 0 8px; font-size:0.95rem;">➕ Dodaj cielę do kojca</h4>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Kolczyk</label>
+          <input type="text" id="calfTag" placeholder="np. PL...1234" />
+        </div>
+        <div class="form-group">
+          <label>Data urodzenia</label>
+          <input type="date" id="calfBirth" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Płeć</label>
+          <select id="calfSex">
+            <option value="Jałówka">Jałówka</option>
+            <option value="Byczek">Byczek</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Zdjęcie</label>
+          <input type="file" id="calfPhotoInput" accept="image/*" capture="environment" onchange="handlePhotoUpload(event, 'calf')" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Uwagi</label>
+        <input type="text" id="calfNotes" placeholder="np. po krowie 4821" />
+      </div>
+      <button class="btn success" style="width:100%;" onclick="addCalfToPen()">💾 Dodaj cielę</button>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn danger" onclick="deleteCurrentPen()">Usuń ten kojec</button>
+      <button class="btn secondary" onclick="closeModal('penModal')">Zamknij</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // === KONFIGURACJA (UZUPEŁNIJ PONIŻSZE DWIE LINIJKI) ===
+  const API_URL = 'https://script.google.com/macros/s/AKfycbzR7mo5v0ZbfBCdBe8IP116edaS-_GUJVS0TBo7jc_1grZvdBEf_7QZXUZiucwalU8N/exec';
+  let API_PIN = localStorage.getItem('obora_pin') || '';
+if (!API_PIN) {
+  API_PIN = prompt('Podaj kod PIN do obory:') || '';
+  if (API_PIN) localStorage.setItem('obora_pin', API_PIN);
+}
+
+
+  let data = { stalls: {}, pens: [] };
+  let currentStall = null;
+  let currentPenId = null;
+  let newCowPhotoBase64 = '';
+  let removeCowPhotoFlag = false;
+  let newCalfPhotoBase64 = '';
+
+  async function apiCall(action, payload = {}) {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ pin: API_PIN, action, ...payload })
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Nieznany błąd serwera');
+    return json.data;
+  }
+
+  function setLoading(show, text = '☁️ Synchronizacja z Dyskiem Google...') {
+    const el = document.getElementById('loader');
+    el.textContent = text;
+    el.classList.toggle('show', show);
+  }
+
+  function onError(err) {
+    setLoading(false);
+    alert('Błąd połączenia z chmurą: ' + err.message);
+  }
+
+  async function refreshFromCloud() {
+    setLoading(true, '☁️ Pobieranie danych obory...');
+    try {
+      data = await apiCall('getAllData');
+      setLoading(false);
+      render();
+    } catch (e) { onError(e); }
+  }
+
+  // --- POMOCNIKI DAT I ROZRODU ---
+  function parseISODate(str) {
+    if (!str || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
+    const [y, m, d] = str.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+  function addDays(date, days) {
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    d.setDate(d.getDate() + days);
+    return d;
+  }
+  function formatDatePL(date) {
+    const dd = String(date.getDate()).padStart(2, '0');
+    const mm = String(date.getMonth() + 1).padStart(2, '0');
+    return `${dd}.${mm}.${date.getFullYear()}`;
+  }
+  function daysFromToday(date) {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.round((date - today) / 86400000);
+  }
+  function formatDaysLeft(diff) {
+    if (diff === 0) return 'DZIŚ!';
+    if (diff === 1) return 'jutro';
+    if (diff > 1) return `za ${diff} dni`;
+    if (diff === -1) return 'wczoraj';
+    return `${Math.abs(diff)} dni temu`;
+  }
+
+  function calcReproDates(insemStr, status) {
+    const base = parseISODate(insemStr);
+    if (!base || status === 'byk') return null;
+    const isHeifer = status === 'jalowka' || status === 'jalowka_zacielona';
+    const items = [
+      { key: 'heat', label: '🔄 Powtórka rui (+21 d.)', date: addDays(base, 21), alertWindow: 2 },
+      { key: 'usg', label: '🩺 Badanie cielności (+35 d.)', date: addDays(base, 35), alertWindow: 5 }
+    ];
+    if (!isHeifer) items.push({ key: 'dry', label: '🛑 Zasuszenie (+220 d.)', date: addDays(base, 220), alertWindow: 14 });
+    items.push(
+      { key: 'trans', label: '🌾 Okres przejściowy (+260 d.)', date: addDays(base, 260), alertWindow: 7 },
+      { key: 'calving', label: '🍼 Termin wycielenia (+280 d.)', date: addDays(base, 280), alertWindow: 14 }
+    );
+    return items.map(it => ({ ...it, diff: daysFromToday(it.date) }));
+  }
+
+  function getActiveAlertsForCow(cow) {
+    if (!cow || !cow.insem || cow.status === 'byk') return [];
+    if (cow.calving && cow.calving >= cow.insem) return [];
+    const dates = calcReproDates(cow.insem, cow.status);
+    if (!dates) return [];
+    const alerts = [];
+    dates.forEach(d => {
+      if (d.key === 'dry' && (cow.status === 'zasuszona' || cow.status === 'wycielenie')) return;
+      if (d.diff <= d.alertWindow && d.diff >= -7) {
+        if (d.key === 'calving' || d.key === 'dry' || d.key === 'usg') alerts.push(d);
+      }
+    });
+    return alerts;
+  }
+
+  function updateReproPreview() {
+    const insem = document.getElementById('cowInsem').value;
+    const status = document.getElementById('cowStatus').value;
+    const box = document.getElementById('reproBox');
+    const content = document.getElementById('reproContent');
+    const items = calcReproDates(insem, status);
+    if (!items) { box.classList.remove('show'); return; }
+    content.innerHTML = items.map(it => {
+      const cls = it.diff < 0 ? 'past' : (it.diff <= 14 ? 'soon' : '');
+      return `
+        <div class="repro-row">
+          <span>${it.label}</span>
+          <span>
+            <span class="repro-date">${formatDatePL(it.date)}</span>
+            <span class="repro-diff ${cls}">(${formatDaysLeft(it.diff)})</span>
+          </span>
+        </div>`;
+    }).join('');
+    box.classList.add('show');
+  }
+
+  function last4(tag) {
+    if (!tag) return '';
+    const digits = tag.replace(/\s+/g, '');
+    return digits.length > 4 ? digits.slice(-4) : digits;
+  }
+
+  function render() {
+    const query = document.getElementById('searchInput').value.trim().toLowerCase();
+    const leftRow = document.getElementById('leftRow');
+    const rightRow = document.getElementById('rightRow');
+    leftRow.innerHTML = ''; rightRow.innerHTML = '';
+
+    let occupied = 0, treatment = 0;
+    const allAlerts = [];
+
+    for (let num = 25; num >= 1; num--) {
+      const cow = data.stalls[String(num)];
+      const cowAlerts = getActiveAlertsForCow(cow);
+      cowAlerts.forEach(a => allAlerts.push({ stall: num, cow, ...a }));
+      if (cow) { occupied++; if (cow.status === 'leczenie') treatment++; }
+      leftRow.appendChild(createStallEl(num, cow, query, cowAlerts.length > 0));
+    }
+
+    for (let num = 26; num <= 50; num++) {
+      const cow = data.stalls[String(num)];
+      const cowAlerts = getActiveAlertsForCow(cow);
+      cowAlerts.forEach(a => allAlerts.push({ stall: num, cow, ...a }));
+      if (cow) { occupied++; if (cow.status === 'leczenie') treatment++; }
+      rightRow.appendChild(createStallEl(num, cow, query, cowAlerts.length > 0));
+    }
+
+    allAlerts.sort((a, b) => a.diff - b.diff);
+    const alertsBox = document.getElementById('alertsBox');
+    const alertsList = document.getElementById('alertsList');
+    if (allAlerts.length) {
+      alertsBox.classList.add('has-alerts');
+      document.getElementById('alertsCount').textContent = `(${allAlerts.length})`;
+      alertsList.innerHTML = allAlerts.map(a => {
+        const urgent = a.diff <= 3;
+        const shortName = last4(a.cow.tag) || a.cow.name || 'Sztuka';
+        return `
+          <div class="alert-item ${urgent ? 'urgent' : ''}" onclick="openCowModal(${a.stall})">
+            <span><b>St. ${a.stall} (${shortName})</b> – ${a.label.replace(/\s*\(\+\d+ d\.\)/, '')}</span>
+            <span class="alert-badge">${formatDatePL(a.date)} · ${formatDaysLeft(a.diff)}</span>
+          </div>`;
+      }).join('');
+    } else {
+      alertsBox.classList.remove('has-alerts');
+    }
+
+    const pensLeft = document.getElementById('pensLeft');
+    const pensRight = document.getElementById('pensRight');
+    pensLeft.innerHTML = ''; pensRight.innerHTML = '';
+    let totalCalves = 0;
+
+    data.pens.forEach(pen => {
+      totalCalves += pen.calves.length;
+      const el = document.createElement('div');
+      el.className = 'pen-tile';
+      el.onclick = () => openPenModal(pen.id);
+      const tagsText = pen.calves.length
+        ? pen.calves.map(c => last4(c.tag) || 'bez nr').join(', ')
+        : 'Pusty kojec';
+      el.innerHTML = `
+        <div class="pen-title"><span>${pen.name}</span><span>🐮 ${pen.calves.length}</span></div>
+        <div class="pen-tags">${tagsText}</div>`;
+      (pen.side === 'left' ? pensLeft : pensRight).appendChild(el);
+    });
+
+    document.getElementById('stats').innerHTML = `
+      <span>Sztuki: <b>${occupied}/50</b></span>
+      <span>Leczenie: <b>${treatment}</b></span>
+      <span>Cielęta: <b>${totalCalves}</b></span>`;
+  }
+
+  function createStallEl(num, cow, query, hasAlert) {
+    const div = document.createElement('div');
+    div.className = 'stall' + (cow ? ' st-' + (cow.status || 'dojna') : '');
+    if (query) {
+      const match = cow && (
+        (cow.tag || '').toLowerCase().includes(query) ||
+        (cow.name || '').toLowerCase().includes(query) ||
+        String(num) === query
+      );
+      div.classList.add(match ? 'highlight' : 'dim');
+    }
+    const shortTag = cow ? last4(cow.tag) : '';
+    const icons = (hasAlert ? '🔔' : '') + (cow && cow.photoId ? '📷' : '');
+    div.innerHTML = `
+      <div class="stall-num">St. ${num}</div>
+      ${cow ? `<div class="stall-tag">${shortTag || '—'}</div>` : `<div class="stall-empty-txt">Wolne</div>`}
+      <div class="stall-icons">${icons}</div>`;
+    div.onclick = () => openCowModal(num);
+    return div;
+  }
+
+  function openCowModal(num) {
+    currentStall = num;
+    newCowPhotoBase64 = '';
+    removeCowPhotoFlag = false;
+    const cow = data.stalls[String(num)] || {};
+
+    document.getElementById('cowModalTitle').textContent = `Stanowisko #${num}`;
+    document.getElementById('cowTag').value = cow.tag || '';
+    document.getElementById('cowName').value = cow.name || '';
+    document.getElementById('cowStatus').value = cow.status || 'dojna';
+    document.getElementById('cowBirth').value = cow.birth || '';
+    document.getElementById('cowCalving').value = cow.calving || '';
+    document.getElementById('cowInsem').value = cow.insem || '';
+    document.getElementById('cowNotes').value = cow.notes || '';
+    document.getElementById('cowPhotoInput').value = '';
+    document.getElementById('moveTarget').value = '';
+    document.getElementById('moveBox').style.display = data.stalls[String(num)] ? 'block' : 'none';
+    updateReproPreview();
+
+    const img = document.getElementById('cowPhotoPreview');
+    const btn = document.getElementById('removePhotoBtn');
+    const st = document.getElementById('photoStatus');
+    img.style.display = 'none'; btn.style.display = 'none'; st.textContent = '';
+
+    if (cow.photoId) {
+      st.textContent = '⏳ Ładowanie zdjęcia z Dysku Google...';
+      apiCall('getPhoto', { fileId: cow.photoId }).then(b64 => {
+        st.textContent = '';
+        if (b64) { img.src = b64; img.style.display = 'block'; btn.style.display = 'inline-block'; }
+      }).catch(() => { st.textContent = 'Nie udało się załadować zdjęcia.'; });
+    }
+    document.getElementById('cowModal').classList.add('open');
+  }
+
+  function markRemoveCowPhoto() {
+    newCowPhotoBase64 = '';
+    removeCowPhotoFlag = true;
+    document.getElementById('cowPhotoPreview').style.display = 'none';
+    document.getElementById('removePhotoBtn').style.display = 'none';
+  }
+
+  async function saveCow() {
+    const tag = document.getElementById('cowTag').value.trim();
+    const name = document.getElementById('cowName').value.trim();
+    if (!tag && !name) { alert('Wpisz przynajmniej numer kolczyka lub imię.'); return; }
+
+    const cowObj = {
+      tag, name,
+      status: document.getElementById('cowStatus').value,
+      birth: document.getElementById('cowBirth').value,
+      calving: document.getElementById('cowCalving').value,
+      insem: document.getElementById('cowInsem').value,
+      notes: document.getElementById('cowNotes').value.trim()
+    };
+
+    closeModal('cowModal');
+    setLoading(true, '💾 Zapisywanie w Arkuszu i na Dysku...');
+    try {
+      data = await apiCall('saveCow', {
+        stallNum: currentStall, cowObj, newPhotoBase64: newCowPhotoBase64, removePhoto: removeCowPhotoFlag
+      });
+      setLoading(false); render();
+    } catch (e) { onError(e); }
+  }
+
+  async function clearStall() {
+    if (!data.stalls[String(currentStall)]) { closeModal('cowModal'); return; }
+    if (!confirm(`Usunąć zwierzę ze stanowiska #${currentStall}?`)) return;
+    closeModal('cowModal');
+    setLoading(true, '🗑️ Zwalnianie stanowiska...');
+    try {
+      data = await apiCall('clearStall', { stallNum: currentStall });
+      setLoading(false); render();
+    } catch (e) { onError(e); }
+  }
+
+  async function moveCow() {
+    const target = parseInt(document.getElementById('moveTarget').value, 10);
+    if (!target || target < 1 || target > 50 || target === currentStall) {
+      alert('Podaj poprawny numer stanowiska (1–50).'); return;
+    }
+    if (data.stalls[String(target)] && !confirm(`Stanowisko #${target} jest zajęte. Zamienić miejscami?`)) return;
+    closeModal('cowModal');
+    setLoading(true, '🔄 Przenoszenie...');
+    try {
+      data = await apiCall('moveCow', { fromStall: currentStall, toStall: target });
+      setLoading(false); render();
+    } catch (e) { onError(e); }
+  }
+
+  async function addPen(side) {
+    const count = data.pens.filter(p => p.side === side).length + 1;
+    const name = prompt('Nazwa nowego kojca:', `Kojec ${side === 'left' ? 'L' : 'P'}${count}`);
+    if (!name) return;
+    setLoading(true, '➕ Dodawanie kojca...');
+    try {
+      data = await apiCall('addPen', { side, name: name.trim() });
+      setLoading(false); render();
+    } catch (e) { onError(e); }
+  }
+
+  function openPenModal(penId) {
+    currentPenId = penId;
+    newCalfPhotoBase64 = '';
+    const pen = data.pens.find(p => p.id === penId);
+    document.getElementById('penModalTitle').textContent = `${pen.name} (${pen.side === 'left' ? 'Lewa' : 'Prawa'})`;
+    document.getElementById('calfTag').value = '';
+    document.getElementById('calfBirth').value = '';
+    document.getElementById('calfNotes').value = '';
+    document.getElementById('calfPhotoInput').value = '';
+    renderCalvesList(pen);
+    document.getElementById('penModal').classList.add('open');
+  }
+
+  function renderCalvesList(pen) {
+    const list = document.getElementById('calvesList');
+    if (!pen.calves.length) {
+      list.innerHTML = '<p style="color:#64748b; font-size:0.9rem;">Brak cieląt w tym kojcu.</p>';
+      return;
+    }
+    list.innerHTML = pen.calves.map(c => `
+      <div class="calf-card">
+        <div class="calf-card-head">
+          <span>🐮 ${c.tag || 'Bez kolczyka'} (${c.sex})</span>
+          <button class="btn danger" style="padding:4px 8px; font-size:0.75rem;" onclick="deleteCalf('${c.id}')">Usuń</button>
+        </div>
+        <div style="font-size:0.82rem; color:#475569; margin-top:4px;">
+          ${c.birth ? 'Ur.: ' + c.birth + ' | ' : ''}${c.notes || ''}
+        </div>
+        ${c.photoId ? `<img id="img_${c.id}" class="calf-photo" style="display:none;" />` : ''}
+      </div>`).join('');
+
+    pen.calves.forEach(c => {
+      if (c.photoId) {
+        apiCall('getPhoto', { fileId: c.photoId }).then(b64 => {
+          const img = document.getElementById('img_' + c.id);
+          if (img && b64) { img.src = b64; img.style.display = 'block'; }
+        }).catch(() => {});
+      }
+    });
+  }
+
+  async function addCalfToPen() {
+    const calfObj = {
+      tag: document.getElementById('calfTag').value.trim(),
+      birth: document.getElementById('calfBirth').value,
+      sex: document.getElementById('calfSex').value,
+      notes: document.getElementById('calfNotes').value.trim()
+    };
+    setLoading(true, '💾 Zapisywanie cielęcia...');
+    try {
+      data = await apiCall('addCalf', { penId: currentPenId, calfObj, photoBase64: newCalfPhotoBase64 });
+      newCalfPhotoBase64 = '';
+      document.getElementById('calfTag').value = '';
+      document.getElementById('calfNotes').value = '';
+      document.getElementById('calfPhotoInput').value = '';
+      setLoading(false); render();
+      const pen = data.pens.find(p => p.id === currentPenId);
+      if (pen) renderCalvesList(pen);
+    } catch (e) { onError(e); }
+  }
+
+  async function deleteCalf(calfId) {
+    if (!confirm('Usunąć cielę z kojca?')) return;
+    setLoading(true, '🗑️ Usuwanie...');
+    try {
+      data = await apiCall('deleteCalf', { calfId });
+      setLoading(false); render();
+      const pen = data.pens.find(p => p.id === currentPenId);
+      if (pen) renderCalvesList(pen);
+    } catch (e) { onError(e); }
+  }
+
+  async function deleteCurrentPen() {
+    if (!confirm('Usunąć cały ten kojec wraz ze wszystkimi cielętami?')) return;
+    closeModal('penModal');
+    setLoading(true, '🗑️ Usuwanie kojca...');
+    try {
+      data = await apiCall('deletePen', { penId: currentPenId });
+      setLoading(false); render();
+    } catch (e) { onError(e); }
+  }
+
+  function handlePhotoUpload(event, type) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxW = 800;
+        const scale = Math.min(1, maxW / img.width);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressed = canvas.toDataURL('image/jpeg', 0.75);
+        if (type === 'cow') {
+          newCowPhotoBase64 = compressed;
+          removeCowPhotoFlag = false;
+          const prev = document.getElementById('cowPhotoPreview');
+          prev.src = compressed;
+          prev.style.display = 'block';
+          document.getElementById('removePhotoBtn').style.display = 'inline-block';
+        } else {
+          newCalfPhotoBase64 = compressed;
+        }
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  document.getElementById('searchInput').addEventListener('input', render);
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  refreshFromCloud();
+</script>
+</body>
+</html>
