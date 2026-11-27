@@ -35,6 +35,37 @@
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
     body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
 
+    /* EKRAN LOGOWANIA PIN */
+    #pinScreen {
+      position: fixed; inset: 0; z-index: 200;
+      background: #0f172a; color: #fff;
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    #pinScreen.show { display: flex; }
+    .pin-card {
+      background: #1e293b; width: 100%; max-width: 340px;
+      border-radius: 16px; padding: 24px 20px; text-align: center;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4); border: 1px solid #334155;
+    }
+    .pin-card h2 { margin: 0 0 6px; font-size: 1.35rem; }
+    .pin-card p { margin: 0 0 18px; font-size: 0.88rem; color: #94a3b8; }
+    .pin-input {
+      width: 100%; padding: 12px; border-radius: 10px; border: 1.5px solid #475569;
+      background: #0f172a; color: #fff; font-size: 1.2rem; text-align: center;
+      letter-spacing: 3px; margin-bottom: 12px;
+    }
+    .pin-input:focus { outline: none; border-color: #3b82f6; }
+    .pin-error {
+      color: #fca5a5; background: rgba(220,38,38,0.18); border: 1px solid #dc2626;
+      border-radius: 8px; padding: 8px; font-size: 0.84rem; margin-bottom: 12px; display: none;
+    }
+    .pin-error.show { display: block; }
+    .pin-submit {
+      width: 100%; padding: 12px; border-radius: 10px; border: none;
+      background: #2563eb; color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer;
+    }
+    .pin-submit:disabled { opacity: 0.6; cursor: wait; }
+
     header {
       position: sticky; top: 0; z-index: 20;
       background: #0f172a; color: #fff; padding: 12px 16px;
@@ -46,7 +77,7 @@
 
     .toolbar { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .toolbar input[type="search"] {
-      flex: 1; min-width: 180px; padding: 8px 12px; border-radius: 8px; border: none; font-size: 0.95rem;
+      flex: 1; min-width: 160px; padding: 8px 12px; border-radius: 8px; border: none; font-size: 0.95rem;
     }
     .btn {
       padding: 8px 12px; border-radius: 8px; border: none; cursor: pointer;
@@ -207,6 +238,17 @@
 </head>
 <body>
 
+<!-- EKRAN LOGOWANIA NA PIN -->
+<div id="pinScreen">
+  <form class="pin-card" onsubmit="submitPin(event)">
+    <h2>🐄 Moja Obora</h2>
+    <p>Wpisz kod PIN, aby połączyć się ze swoją bazą w chmurze</p>
+    <div id="pinError" class="pin-error"></div>
+    <input type="password" id="pinInput" class="pin-input" placeholder="••••" autocomplete="current-password" required />
+    <button type="submit" id="pinSubmitBtn" class="pin-submit">🔓 Wejdź do obory</button>
+  </form>
+</div>
+
 <div id="loader">☁️ Synchronizacja z Dyskiem Google...</div>
 
 <header>
@@ -217,6 +259,7 @@
   <div class="toolbar">
     <input type="search" id="searchInput" placeholder="Szukaj po 4 cyfrach kolczyka lub imieniu..." />
     <button class="btn secondary" onclick="refreshFromCloud()">🔄 Odśwież</button>
+    <button class="btn secondary" onclick="logoutPin()" title="Wyloguj / zmień PIN">🔒</button>
   </div>
 </header>
 
@@ -395,16 +438,10 @@
 </div>
 
 <script>
-  // === KONFIGURACJA (UZUPEŁNIJ PONIŻSZE DWIE LINIJKI) ===
+  // === KONFIGURACJA (WKLEJ SWÓJ LINK Z APPS SCRIPT POMIĘDZY APOSTROFAMI) ===
   const API_URL = 'https://script.google.com/macros/s/AKfycbzR7mo5v0ZbfBCdBe8IP116edaS-_GUJVS0TBo7jc_1grZvdBEf_7QZXUZiucwalU8N/exec';
+
   let API_PIN = localStorage.getItem('obora_pin') || '';
-if (!API_PIN) {
-  API_PIN = prompt('Podaj kod PIN do obory:') || '';
-  if (API_PIN) localStorage.setItem('obora_pin', API_PIN);
-}
-
-
-
   let data = { stalls: {}, pens: [] };
   let currentStall = null;
   let currentPenId = null;
@@ -412,6 +449,67 @@ if (!API_PIN) {
   let removeCowPhotoFlag = false;
   let newCalfPhotoBase64 = '';
 
+  // --- EKRAN LOGOWANIA PIN ---
+  function showPinScreen(errMsg = '') {
+    const screen = document.getElementById('pinScreen');
+    const errEl = document.getElementById('pinError');
+    const input = document.getElementById('pinInput');
+    if (errMsg) {
+      errEl.textContent = errMsg;
+      errEl.classList.add('show');
+    } else {
+      errEl.classList.remove('show');
+    }
+    input.value = '';
+    screen.classList.add('show');
+    setTimeout(() => input.focus(), 100);
+  }
+
+  function hidePinScreen() {
+    document.getElementById('pinScreen').classList.remove('show');
+  }
+
+  async function submitPin(e) {
+    e.preventDefault();
+    const entered = document.getElementById('pinInput').value.trim();
+    if (!entered) return;
+
+    const btn = document.getElementById('pinSubmitBtn');
+    const errEl = document.getElementById('pinError');
+    btn.disabled = true;
+    btn.textContent = '⏳ Sprawdzanie...';
+    errEl.classList.remove('show');
+
+    API_PIN = entered;
+    try {
+      data = await apiCall('getAllData');
+      // Zapisz PIN dopiero po udanym połączeniu!
+      localStorage.setItem('obora_pin', API_PIN);
+      hidePinScreen();
+      render();
+    } catch (err) {
+      API_PIN = '';
+      localStorage.removeItem('obora_pin');
+      errEl.textContent = err.message || 'Błąd połączenia';
+      errEl.classList.add('show');
+      document.getElementById('pinInput').value = '';
+      document.getElementById('pinInput').focus();
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🔓 Wejdź do obory';
+    }
+  }
+
+  function logoutPin() {
+    if (!confirm('Wylogować i zablokować dostęp kodem PIN?')) return;
+    API_PIN = '';
+    localStorage.removeItem('obora_pin');
+    data = { stalls: {}, pens: [] };
+    render();
+    showPinScreen();
+  }
+
+  // --- KOMUNIKACJA Z CHMURĄ ---
   async function apiCall(action, payload = {}) {
     const res = await fetch(API_URL, {
       method: 'POST',
@@ -419,7 +517,13 @@ if (!API_PIN) {
       body: JSON.stringify({ pin: API_PIN, action, ...payload })
     });
     const json = await res.json();
-    if (!json.ok) throw new Error(json.error || 'Nieznany błąd serwera');
+    if (!json.ok) {
+      if ((json.error || '').toLowerCase().includes('pin')) {
+        localStorage.removeItem('obora_pin');
+        API_PIN = '';
+      }
+      throw new Error(json.error || 'Nieznany błąd serwera');
+    }
     return json.data;
   }
 
@@ -431,10 +535,18 @@ if (!API_PIN) {
 
   function onError(err) {
     setLoading(false);
-    alert('Błąd połączenia z chmurą: ' + err.message);
+    if ((err.message || '').toLowerCase().includes('pin')) {
+      showPinScreen('Nieprawidłowy kod PIN. Wpisz poprawny kod.');
+    } else {
+      alert('Błąd połączenia z chmurą: ' + err.message);
+    }
   }
 
   async function refreshFromCloud() {
+    if (!API_PIN) {
+      showPinScreen();
+      return;
+    }
     setLoading(true, '☁️ Pobieranie danych obory...');
     try {
       data = await apiCall('getAllData');
@@ -840,7 +952,12 @@ if (!API_PIN) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
-  refreshFromCloud();
+  // Start aplikacji
+  if (API_PIN) {
+    refreshFromCloud();
+  } else {
+    showPinScreen();
+  }
 </script>
 </body>
 </html>
